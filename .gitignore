@@ -1,0 +1,87 @@
+# ==============================================================================
+# Git Ignore for JMeter-to-XLT Execution Bridge
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# IDE & Editor Specific
+# ------------------------------------------------------------------------------
+# Eclipse
+.classpath
+.project
+.settings/
+.loadtest/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Visual Studio Code
+.vscode/
+
+# NetBeans
+nbproject/
+nbbuild/
+dist/
+
+# ------------------------------------------------------------------------------
+# Build Artifacts & Bytecode
+# ------------------------------------------------------------------------------
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/.common-steps/
+
+# Java Class Files & Local Compilation Dirs
+*.class
+classes/
+bin/
+
+# Local Libraries / Dependencies (managed via pom.xml)
+lib/
+
+# ------------------------------------------------------------------------------
+# Test Execution Outputs & Reports
+# ------------------------------------------------------------------------------
+# XLT test run results and generated report directories
+results/
+reports/
+
+# JMeter execution results and logs
+*.jtl
+*.log
+logs/
+
+# ------------------------------------------------------------------------------
+# OS-Specific Files
+# ------------------------------------------------------------------------------
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Linux / Editor temporary and backup files
+*~
+*.swp
+*.swo
+*.tmp
+*.bak

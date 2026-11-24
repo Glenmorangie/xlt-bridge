@@ -1,0 +1,876 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+  <hashTree>
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="Test Plan">
+      <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="User Defined Variables">
+        <collectionProp name="Arguments.arguments"/>
+      </elementProp>
+      <boolProp name="TestPlan.functional_mode">false</boolProp>
+      <boolProp name="TestPlan.serialize_threadgroups">false</boolProp>
+    </TestPlan>
+    <hashTree>
+      <DNSCacheManager guiclass="DNSCachePanel" testclass="DNSCacheManager" testname="DNS Cache Manager">
+        <collectionProp name="DNSCacheManager.servers"/>
+        <collectionProp name="DNSCacheManager.hosts"/>
+        <boolProp name="DNSCacheManager.clearEachIteration">false</boolProp>
+        <boolProp name="DNSCacheManager.isCustomResolver">false</boolProp>
+      </DNSCacheManager>
+      <hashTree/>
+      <CookieManager guiclass="CookiePanel" testclass="CookieManager" testname="HTTP Cookie Manager" enabled="true">
+        <collectionProp name="CookieManager.cookies"/>
+        <boolProp name="CookieManager.clearEachIteration">true</boolProp>
+        <boolProp name="CookieManager.controlledByThreadGroup">false</boolProp>
+      </CookieManager>
+      <hashTree/>
+      <CacheManager guiclass="CacheManagerGui" testclass="CacheManager" testname="HTTP Cache Manager" enabled="true">
+        <boolProp name="clearEachIteration">true</boolProp>
+        <boolProp name="useExpires">true</boolProp>
+        <intProp name="maxSize">1000</intProp>
+        <boolProp name="CacheManager.controlledByThread">false</boolProp>
+      </CacheManager>
+      <hashTree/>
+      <AuthManager guiclass="AuthPanel" testclass="AuthManager" testname="HTTP Authorization Manager" enabled="true">
+        <collectionProp name="AuthManager.auth_list"/>
+        <boolProp name="AuthManager.clearEachIteration">true</boolProp>
+        <boolProp name="AuthManager.controlledByThreadGroup">false</boolProp>
+      </AuthManager>
+      <hashTree/>
+      <RandomVariableConfig guiclass="TestBeanGUI" testclass="RandomVariableConfig" testname="categoryQuantity">
+        <stringProp name="maximumValue">5</stringProp>
+        <stringProp name="minimumValue">1</stringProp>
+        <stringProp name="outputFormat"></stringProp>
+        <boolProp name="perThread">true</boolProp>
+        <stringProp name="randomSeed"></stringProp>
+        <stringProp name="variableName">categoryQuantity</stringProp>
+      </RandomVariableConfig>
+      <hashTree/>
+      <RandomVariableConfig guiclass="TestBeanGUI" testclass="RandomVariableConfig" testname="productQuantity">
+        <stringProp name="maximumValue">5</stringProp>
+        <stringProp name="minimumValue">1</stringProp>
+        <stringProp name="outputFormat"></stringProp>
+        <boolProp name="perThread">true</boolProp>
+        <stringProp name="randomSeed"></stringProp>
+        <stringProp name="variableName">productQuantity</stringProp>
+      </RandomVariableConfig>
+      <hashTree/>
+      <RandomVariableConfig guiclass="TestBeanGUI" testclass="RandomVariableConfig" testname="lastName" enabled="true">
+        <stringProp name="maximumValue">1000</stringProp>
+        <stringProp name="minimumValue">0</stringProp>
+        <stringProp name="outputFormat">Aksh0</stringProp>
+        <boolProp name="perThread">true</boolProp>
+        <stringProp name="randomSeed"></stringProp>
+        <stringProp name="variableName">lastName</stringProp>
+      </RandomVariableConfig>
+      <hashTree/>
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Posters Shop" enabled="true">
+        <intProp name="ThreadGroup.num_threads">1</intProp>
+        <intProp name="ThreadGroup.ramp_time">0</intProp>
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
+        <stringProp name="ThreadGroup.on_sample_error">stoptest</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller">
+          <stringProp name="LoopController.loops">1</stringProp>
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+        </elementProp>
+      </ThreadGroup>
+      <hashTree>
+        <ThroughputController guiclass="ThroughputControllerGui" testclass="ThroughputController" testname="Init Data" enabled="true">
+          <intProp name="ThroughputController.style">0</intProp>
+          <boolProp name="ThroughputController.perThread">true</boolProp>
+          <intProp name="ThroughputController.maxThroughput">1</intProp>
+          <FloatProperty>
+            <name>ThroughputController.percentThroughput</name>
+            <value>1.0</value>
+            <savedValue>1.0</savedValue>
+          </FloatProperty>
+        </ThroughputController>
+        <hashTree>
+          <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="initVars">
+            <stringProp name="cacheKey">true</stringProp>
+            <stringProp name="filename"></stringProp>
+            <stringProp name="parameters"></stringProp>
+            <stringProp name="script">vars.put(&quot;groovyVar&quot;, &quot;TestVariable&quot;);
+vars.put(&quot;portNr&quot;,&quot;8443&quot;);</stringProp>
+            <stringProp name="scriptLanguage">groovy</stringProp>
+          </JSR223Sampler>
+          <hashTree/>
+          <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="initData">
+            <stringProp name="cacheKey">true</stringProp>
+            <stringProp name="filename"></stringProp>
+            <stringProp name="parameters"></stringProp>
+            <stringProp name="script">vars.put(&quot;guestTokenSplit&quot;, &quot;1&quot;)
+
+def guestOrRegistered = &apos;NotFound&apos;
+if (Math.random() &lt; vars.get(&quot;guestTokenSplit&quot;) as double) 
+{
+    guestOrRegistered = &apos;guest&apos;
+} else {
+    guestOrRegistered = &apos;registered&apos;
+}
+
+def pagingDesired = &apos;NotFound&apos;
+if (Math.random() &lt; vars.get(&quot;guestTokenSplit&quot;) as double) 
+{
+    guestOrRegistered = &apos;guest&apos;
+} else {
+    guestOrRegistered = &apos;registered&apos;
+}
+
+vars.put(&quot;guestOrRegistered&quot;, guestOrRegistered)</stringProp>
+            <stringProp name="scriptLanguage">groovy</stringProp>
+          </JSR223Sampler>
+          <hashTree/>
+        </hashTree>
+        <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="01 - Homepage" enabled="true">
+          <boolProp name="TransactionController.includeTimers">false</boolProp>
+        </TransactionController>
+        <hashTree>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Homepage" enabled="true">
+            <stringProp name="HTTPSampler.domain">${__property(url,,posters.xceptance.io)}</stringProp>
+            <stringProp name="HTTPSampler.port">${portNr}</stringProp>
+            <stringProp name="HTTPSampler.protocol">https</stringProp>
+            <stringProp name="HTTPSampler.path">/en-US</stringProp>
+            <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+            <stringProp name="HTTPSampler.method">GET</stringProp>
+            <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+            <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="User Defined Variables">
+              <collectionProp name="Arguments.arguments"/>
+            </elementProp>
+          </HTTPSamplerProxy>
+          <hashTree>
+            <ConstantTimer guiclass="ConstantTimerGui" testclass="ConstantTimer" testname="thinktime" enabled="true">
+              <stringProp name="ConstantTimer.delay">100</stringProp>
+            </ConstantTimer>
+            <hashTree/>
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager" enabled="true">
+              <collectionProp name="HeaderManager.headers">
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Accept-Encoding</stringProp>
+                  <stringProp name="Header.value">gzip, deflate, br, zstd</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Accept-Language</stringProp>
+                  <stringProp name="Header.value">en-US,en;q=0.9 </stringProp>
+                </elementProp>
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">User-Agent</stringProp>
+                  <stringProp name="Header.value">Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36</stringProp>
+                </elementProp>
+              </collectionProp>
+            </HeaderManager>
+            <hashTree/>
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="check_Homepage_Result_OK" enabled="true">
+              <collectionProp name="Asserion.test_strings">
+                <stringProp name="49586">200</stringProp>
+              </collectionProp>
+              <boolProp name="Assertion.assume_success">false</boolProp>
+              <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+              <intProp name="Assertion.test_type">2</intProp>
+              <stringProp name="Assertion.custom_message"></stringProp>
+            </ResponseAssertion>
+            <hashTree/>
+            <HtmlExtractor guiclass="HtmlExtractorGui" testclass="HtmlExtractor" testname="GetCategories" enabled="true">
+              <stringProp name="HtmlExtractor.refname">categories</stringProp>
+              <stringProp name="HtmlExtractor.expr">#header-categories a</stringProp>
+              <stringProp name="HtmlExtractor.attribute">href</stringProp>
+              <stringProp name="HtmlExtractor.default">NotFound</stringProp>
+              <boolProp name="HtmlExtractor.default_empty_value">false</boolProp>
+              <stringProp name="HtmlExtractor.match_number">0</stringProp>
+              <stringProp name="HtmlExtractor.extractor_impl"></stringProp>
+            </HtmlExtractor>
+            <hashTree/>
+            <HtmlExtractor guiclass="HtmlExtractorGui" testclass="HtmlExtractor" testname="getCartLink" enabled="true">
+              <stringProp name="HtmlExtractor.refname">cart</stringProp>
+              <stringProp name="HtmlExtractor.expr">#mini-cart-menu a</stringProp>
+              <stringProp name="HtmlExtractor.attribute">href</stringProp>
+              <stringProp name="HtmlExtractor.default">NotFound</stringProp>
+              <boolProp name="HtmlExtractor.default_empty_value">false</boolProp>
+              <stringProp name="HtmlExtractor.match_number">0</stringProp>
+              <stringProp name="HtmlExtractor.extractor_impl"></stringProp>
+            </HtmlExtractor>
+            <hashTree/>
+          </hashTree>
+        </hashTree>
+        <LoopController guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller" enabled="true">
+          <stringProp name="LoopController.loops">${productQuantity}</stringProp>
+        </LoopController>
+        <hashTree>
+          <ThroughputController guiclass="ThroughputControllerGui" testclass="ThroughputController" testname="02- Open Category" enabled="true">
+            <intProp name="ThroughputController.style">1</intProp>
+            <boolProp name="ThroughputController.perThread">true</boolProp>
+            <intProp name="ThroughputController.maxThroughput">100</intProp>
+            <FloatProperty>
+              <name>ThroughputController.percentThroughput</name>
+              <value>100.0</value>
+              <savedValue>0.0</savedValue>
+            </FloatProperty>
+          </ThroughputController>
+          <hashTree>
+            <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="02 - Browse Categories (All Users)" enabled="true">
+              <boolProp name="TransactionController.includeTimers">false</boolProp>
+            </TransactionController>
+            <hashTree>
+              <IfController guiclass="IfControllerPanel" testclass="IfController" testname="CssCategorySuccessful" enabled="true">
+                <stringProp name="IfController.condition">${__groovy(!vars.get(&quot;categories&quot;).equals(&quot;NotFound&quot;))}</stringProp>
+                <boolProp name="IfController.useExpression">false</boolProp>
+                <boolProp name="IfController.evaluateAll">false</boolProp>
+              </IfController>
+              <hashTree>
+                <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="openCategory" enabled="true">
+                  <intProp name="HTTPSampler.concurrentPool">6</intProp>
+                  <stringProp name="HTTPSampler.domain">${__property(url,,posters.xceptance.io)}</stringProp>
+                  <stringProp name="HTTPSampler.port">8443</stringProp>
+                  <stringProp name="HTTPSampler.protocol">https</stringProp>
+                  <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+                  <stringProp name="HTTPSampler.path">${categories}</stringProp>
+                  <stringProp name="HTTPSampler.method">GET</stringProp>
+                  <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+                  <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
+                  <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="User Defined Variables">
+                    <collectionProp name="Arguments.arguments"/>
+                  </elementProp>
+                  <stringProp name="HTTPSampler.implementation">HttpClient4</stringProp>
+                </HTTPSamplerProxy>
+                <hashTree>
+                  <ConstantTimer guiclass="ConstantTimerGui" testclass="ConstantTimer" testname="thinktime" enabled="true">
+                    <stringProp name="ConstantTimer.delay">500</stringProp>
+                  </ConstantTimer>
+                  <hashTree/>
+                  <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager" enabled="true">
+                    <collectionProp name="HeaderManager.headers">
+                      <elementProp name="" elementType="Header">
+                        <stringProp name="Header.name">Accept-Encoding</stringProp>
+                        <stringProp name="Header.value">gzip, deflate, br, zstd</stringProp>
+                      </elementProp>
+                      <elementProp name="" elementType="Header">
+                        <stringProp name="Header.name">Accept-Language</stringProp>
+                        <stringProp name="Header.value">en-US,en;q=0.9 </stringProp>
+                      </elementProp>
+                      <elementProp name="" elementType="Header">
+                        <stringProp name="Header.name">User-Agent</stringProp>
+                        <stringProp name="Header.value">Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36</stringProp>
+                      </elementProp>
+                    </collectionProp>
+                  </HeaderManager>
+                  <hashTree/>
+                  <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="getRandomCategory_OK" enabled="true">
+                    <collectionProp name="Asserion.test_strings">
+                      <stringProp name="49586">200</stringProp>
+                    </collectionProp>
+                    <boolProp name="Assertion.assume_success">false</boolProp>
+                    <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+                    <intProp name="Assertion.test_type">2</intProp>
+                    <stringProp name="Assertion.custom_message"></stringProp>
+                  </ResponseAssertion>
+                  <hashTree/>
+                  <HtmlExtractor guiclass="HtmlExtractorGui" testclass="HtmlExtractor" testname="getProducts" enabled="true">
+                    <stringProp name="HtmlExtractor.refname">productHits</stringProp>
+                    <stringProp name="HtmlExtractor.expr">#product-overview .product-tile .btn-primary</stringProp>
+                    <stringProp name="HtmlExtractor.attribute">href</stringProp>
+                    <stringProp name="HtmlExtractor.default">NotFound</stringProp>
+                    <boolProp name="HtmlExtractor.default_empty_value">false</boolProp>
+                    <stringProp name="HtmlExtractor.match_number"></stringProp>
+                    <stringProp name="HtmlExtractor.extractor_impl"></stringProp>
+                  </HtmlExtractor>
+                  <hashTree/>
+                  <HtmlExtractor guiclass="HtmlExtractorGui" testclass="HtmlExtractor" testname="getPagingElemeents" enabled="true">
+                    <stringProp name="HtmlExtractor.refname">pagingTarget</stringProp>
+                    <stringProp name="HtmlExtractor.expr">#pagination-bottom .page-link:not(.active)[data-page]</stringProp>
+                    <stringProp name="HtmlExtractor.attribute">data-page</stringProp>
+                    <stringProp name="HtmlExtractor.default">NotFound</stringProp>
+                    <boolProp name="HtmlExtractor.default_empty_value">false</boolProp>
+                    <stringProp name="HtmlExtractor.match_number"></stringProp>
+                    <stringProp name="HtmlExtractor.extractor_impl"></stringProp>
+                  </HtmlExtractor>
+                  <hashTree/>
+                  <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="pagindDesired" enabled="true">
+                    <stringProp name="scriptLanguage">groovy</stringProp>
+                    <stringProp name="parameters"></stringProp>
+                    <stringProp name="filename"></stringProp>
+                    <stringProp name="cacheKey">true</stringProp>
+                    <stringProp name="script">vars.put(&quot;pagingDesired&quot;, new Random().nextBoolean().toString())</stringProp>
+                  </JSR223PostProcessor>
+                  <hashTree/>
+                </hashTree>
+                <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="getLinkForPaging" enabled="true">
+                  <stringProp name="cacheKey">true</stringProp>
+                  <stringProp name="filename"></stringProp>
+                  <stringProp name="parameters"></stringProp>
+                  <stringProp name="script">def currentUrl = prev.getUrlAsString()
+
+log.info(&quot;currentUrl: &quot; + currentUrl)
+
+def matcher = (currentUrl =~ /en-US\/(.+?)\/models/)
+def matcherId = (currentUrl =~ /[?&amp;]categoryId=([^&amp;#]+)/)
+
+if (matcher.find())
+{
+	def result = matcher.group(1)
+    	def url = &quot;&quot;
+
+	if (result.equals(&quot;topCategory&quot;))
+	{
+		url = &quot;/en-US/getProductOfTopCategory&quot;	
+	}
+	else if (result.equals(&quot;category&quot;))
+	{
+		url = &quot;/en-US/getProductOfSubCategory&quot;
+	}
+	else
+	{
+		url = &quot;/en-US/getProductOfSearch&quot;
+	}
+    
+    log.info(&quot;Extracted part: &quot; + result) // Result: category
+    vars.put(&quot;pagingUrl&quot;, url)
+} 
+else 
+{
+    log.warn(&quot;Pattern not found in URL&quot;)
+}
+
+if (matcherId.find())
+{
+	def id = matcherId.group(1)
+	log.info(&quot;Extracted ID: &quot; + id) // Result: category
+     vars.put(&quot;catId&quot;, id)
+} 
+else 
+{
+     log.warn(&quot;Pattern for ID not found in URL&quot;)
+}</stringProp>
+                  <stringProp name="scriptLanguage">groovy</stringProp>
+                </JSR223Sampler>
+                <hashTree/>
+                <ThroughputController guiclass="ThroughputControllerGui" testclass="ThroughputController" testname="03- Get Products in Category (Random Page)" enabled="true">
+                  <intProp name="ThroughputController.style">1</intProp>
+                  <boolProp name="ThroughputController.perThread">true</boolProp>
+                  <intProp name="ThroughputController.maxThroughput">100</intProp>
+                  <FloatProperty>
+                    <name>ThroughputController.percentThroughput</name>
+                    <value>75.0</value>
+                    <savedValue>0.0</savedValue>
+                  </FloatProperty>
+                </ThroughputController>
+                <hashTree>
+                  <IfController guiclass="IfControllerPanel" testclass="IfController" testname="Category Has Multiple Pages of Products" enabled="true">
+                    <stringProp name="IfController.condition">${__groovy(!vars.get(&quot;pagingTarget&quot;).equals(&quot;NotFound&quot;) &amp;&amp; vars.get(&quot;pagingDesired&quot;) == &quot;true&quot;)}</stringProp>
+                    <boolProp name="IfController.useExpression">true</boolProp>
+                    <boolProp name="IfController.evaluateAll">false</boolProp>
+                  </IfController>
+                  <hashTree>
+                    <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Paging" enabled="true">
+                      <intProp name="HTTPSampler.concurrentPool">6</intProp>
+                      <stringProp name="HTTPSampler.domain">${__property(url,,posters.xceptance.io)}</stringProp>
+                      <stringProp name="HTTPSampler.port">8443</stringProp>
+                      <stringProp name="HTTPSampler.protocol">https</stringProp>
+                      <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+                      <stringProp name="HTTPSampler.path">${pagingUrl}</stringProp>
+                      <stringProp name="HTTPSampler.method">POST</stringProp>
+                      <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+                      <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
+                      <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="User Defined Variables">
+                        <collectionProp name="Arguments.arguments">
+                          <elementProp name="categoryId" elementType="HTTPArgument">
+                            <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                            <stringProp name="Argument.value">${catId}</stringProp>
+                            <stringProp name="Argument.metadata">=</stringProp>
+                            <boolProp name="HTTPArgument.use_equals">true</boolProp>
+                            <stringProp name="Argument.name">categoryId</stringProp>
+                          </elementProp>
+                          <elementProp name="page" elementType="HTTPArgument">
+                            <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                            <stringProp name="Argument.value">${pagingTarget}</stringProp>
+                            <stringProp name="Argument.metadata">=</stringProp>
+                            <boolProp name="HTTPArgument.use_equals">true</boolProp>
+                            <stringProp name="Argument.name">page</stringProp>
+                          </elementProp>
+                        </collectionProp>
+                      </elementProp>
+                      <stringProp name="HTTPSampler.implementation">HttpClient4</stringProp>
+                    </HTTPSamplerProxy>
+                    <hashTree>
+                      <ConstantTimer guiclass="ConstantTimerGui" testclass="ConstantTimer" testname="thinktime" enabled="true">
+                        <stringProp name="ConstantTimer.delay">500</stringProp>
+                      </ConstantTimer>
+                      <hashTree/>
+                      <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager" enabled="true">
+                        <collectionProp name="HeaderManager.headers">
+                          <elementProp name="" elementType="Header">
+                            <stringProp name="Header.name">Accept-Encoding</stringProp>
+                            <stringProp name="Header.value">gzip, deflate, br, zstd</stringProp>
+                          </elementProp>
+                          <elementProp name="" elementType="Header">
+                            <stringProp name="Header.name">Accept-Language</stringProp>
+                            <stringProp name="Header.value">en-US,en;q=0.9 </stringProp>
+                          </elementProp>
+                          <elementProp name="" elementType="Header">
+                            <stringProp name="Header.name">User-Agent</stringProp>
+                            <stringProp name="Header.value">Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36</stringProp>
+                          </elementProp>
+                        </collectionProp>
+                      </HeaderManager>
+                      <hashTree/>
+                      <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="getProducts_OK" enabled="true">
+                        <collectionProp name="Asserion.test_strings">
+                          <stringProp name="49586">200</stringProp>
+                        </collectionProp>
+                        <boolProp name="Assertion.assume_success">false</boolProp>
+                        <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+                        <intProp name="Assertion.test_type">2</intProp>
+                        <stringProp name="Assertion.custom_message"></stringProp>
+                      </ResponseAssertion>
+                      <hashTree/>
+                      <JSONPostProcessor guiclass="JSONPostProcessorGui" testclass="JSONPostProcessor" testname="getProductId_Paging" enabled="true">
+                        <stringProp name="JSONPostProcessor.referenceNames">productHitsPaging</stringProp>
+                        <stringProp name="JSONPostProcessor.jsonPathExprs">$.products[*].id</stringProp>
+                        <stringProp name="JSONPostProcessor.match_numbers"></stringProp>
+                        <stringProp name="JSONPostProcessor.defaultValues">0</stringProp>
+                      </JSONPostProcessor>
+                      <hashTree/>
+                      <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="urlAfterPaging" enabled="true">
+                        <stringProp name="scriptLanguage">groovy</stringProp>
+                        <stringProp name="parameters"></stringProp>
+                        <stringProp name="filename"></stringProp>
+                        <stringProp name="cacheKey">true</stringProp>
+                        <stringProp name="script">def newUrl = &quot;NotFound&quot;
+
+newUrl = vars.get(&quot;productHits&quot;).replaceFirst(/(productId=)\d+/, &apos;$1&apos; + vars.get(&quot;productHitsPaging&quot;))
+
+vars.put(&quot;newUrl&quot;, newUrl)</stringProp>
+                      </JSR223PostProcessor>
+                      <hashTree/>
+                    </hashTree>
+                    <IfController guiclass="IfControllerPanel" testclass="IfController" testname="Products Exist" enabled="true">
+                      <stringProp name="IfController.condition">${__groovy(vars.get(&quot;newUrl&quot;) != &quot;NotFound&quot;)}</stringProp>
+                      <boolProp name="IfController.useExpression">true</boolProp>
+                      <boolProp name="IfController.evaluateAll">false</boolProp>
+                    </IfController>
+                    <hashTree/>
+                    <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="getProducts_Paging" enabled="true">
+                      <intProp name="HTTPSampler.concurrentPool">6</intProp>
+                      <stringProp name="HTTPSampler.domain">${__property(url,,posters.xceptance.io)}</stringProp>
+                      <stringProp name="HTTPSampler.port">8443</stringProp>
+                      <stringProp name="HTTPSampler.protocol">https</stringProp>
+                      <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+                      <stringProp name="HTTPSampler.path">${newUrl}</stringProp>
+                      <stringProp name="HTTPSampler.method">GET</stringProp>
+                      <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+                      <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
+                      <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="User Defined Variables">
+                        <collectionProp name="Arguments.arguments"/>
+                      </elementProp>
+                      <stringProp name="HTTPSampler.implementation">HttpClient4</stringProp>
+                    </HTTPSamplerProxy>
+                    <hashTree>
+                      <ConstantTimer guiclass="ConstantTimerGui" testclass="ConstantTimer" testname="thinktime" enabled="true">
+                        <stringProp name="ConstantTimer.delay">500</stringProp>
+                      </ConstantTimer>
+                      <hashTree/>
+                      <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager" enabled="true">
+                        <collectionProp name="HeaderManager.headers">
+                          <elementProp name="" elementType="Header">
+                            <stringProp name="Header.name">Accept-Encoding</stringProp>
+                            <stringProp name="Header.value">gzip, deflate, br, zstd</stringProp>
+                          </elementProp>
+                          <elementProp name="" elementType="Header">
+                            <stringProp name="Header.name">Accept-Language</stringProp>
+                            <stringProp name="Header.value">en-US,en;q=0.9 </stringProp>
+                          </elementProp>
+                          <elementProp name="" elementType="Header">
+                            <stringProp name="Header.name">User-Agent</stringProp>
+                            <stringProp name="Header.value">Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36</stringProp>
+                          </elementProp>
+                        </collectionProp>
+                      </HeaderManager>
+                      <hashTree/>
+                      <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="getProducts_OK" enabled="true">
+                        <collectionProp name="Asserion.test_strings">
+                          <stringProp name="49586">200</stringProp>
+                        </collectionProp>
+                        <boolProp name="Assertion.assume_success">false</boolProp>
+                        <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+                        <intProp name="Assertion.test_type">2</intProp>
+                        <stringProp name="Assertion.custom_message"></stringProp>
+                      </ResponseAssertion>
+                      <hashTree/>
+                      <HtmlExtractor guiclass="HtmlExtractorGui" testclass="HtmlExtractor" testname="getProducts" enabled="true">
+                        <stringProp name="HtmlExtractor.refname">productVariation</stringProp>
+                        <stringProp name="HtmlExtractor.expr">#product-detail-form-size-selection[onChange]</stringProp>
+                        <stringProp name="HtmlExtractor.attribute">onchange</stringProp>
+                        <stringProp name="HtmlExtractor.default">NotFound</stringProp>
+                        <boolProp name="HtmlExtractor.default_empty_value">false</boolProp>
+                        <stringProp name="HtmlExtractor.match_number"></stringProp>
+                        <stringProp name="HtmlExtractor.extractor_impl"></stringProp>
+                      </HtmlExtractor>
+                      <hashTree/>
+                      <HtmlExtractor guiclass="HtmlExtractorGui" testclass="HtmlExtractor" testname="getAddToCartButton" enabled="true">
+                        <stringProp name="HtmlExtractor.refname">addToCartButton</stringProp>
+                        <stringProp name="HtmlExtractor.expr">#btn-add-to-cart</stringProp>
+                        <stringProp name="HtmlExtractor.attribute">onclick</stringProp>
+                        <stringProp name="HtmlExtractor.default">NotFound</stringProp>
+                        <boolProp name="HtmlExtractor.default_empty_value">false</boolProp>
+                        <stringProp name="HtmlExtractor.match_number"></stringProp>
+                        <stringProp name="HtmlExtractor.extractor_impl"></stringProp>
+                      </HtmlExtractor>
+                      <hashTree/>
+                      <HtmlExtractor guiclass="HtmlExtractorGui" testclass="HtmlExtractor" testname="getSizeValue" enabled="true">
+                        <stringProp name="HtmlExtractor.refname">size</stringProp>
+                        <stringProp name="HtmlExtractor.expr">#product-detail-form-size-selection option</stringProp>
+                        <stringProp name="HtmlExtractor.attribute">value</stringProp>
+                        <stringProp name="HtmlExtractor.default">NotFound</stringProp>
+                        <boolProp name="HtmlExtractor.default_empty_value">false</boolProp>
+                        <stringProp name="HtmlExtractor.match_number"></stringProp>
+                        <stringProp name="HtmlExtractor.extractor_impl"></stringProp>
+                      </HtmlExtractor>
+                      <hashTree/>
+                      <HtmlExtractor guiclass="HtmlExtractorGui" testclass="HtmlExtractor" testname="getFinishValue" enabled="true">
+                        <stringProp name="HtmlExtractor.refname">finish</stringProp>
+                        <stringProp name="HtmlExtractor.expr">#product-detail-form-style-selection input[checked]</stringProp>
+                        <stringProp name="HtmlExtractor.attribute">value</stringProp>
+                        <stringProp name="HtmlExtractor.default">NotFound</stringProp>
+                        <boolProp name="HtmlExtractor.default_empty_value">false</boolProp>
+                        <stringProp name="HtmlExtractor.match_number"></stringProp>
+                        <stringProp name="HtmlExtractor.extractor_impl"></stringProp>
+                      </HtmlExtractor>
+                      <hashTree/>
+                    </hashTree>
+                  </hashTree>
+                  <IfController guiclass="IfControllerPanel" testclass="IfController" testname="Category Has Single Page of Products" enabled="true">
+                    <stringProp name="IfController.condition">${__groovy(vars.get(&quot;pagingDesired&quot;) == &quot;false&quot;)}</stringProp>
+                    <boolProp name="IfController.useExpression">true</boolProp>
+                    <boolProp name="IfController.evaluateAll">false</boolProp>
+                  </IfController>
+                  <hashTree>
+                    <IfController guiclass="IfControllerPanel" testclass="IfController" testname="Products Exist" enabled="true">
+                      <stringProp name="IfController.condition">${__groovy(vars.get(&quot;productHits&quot;).size() &gt;= 1)}</stringProp>
+                      <boolProp name="IfController.useExpression">true</boolProp>
+                      <boolProp name="IfController.evaluateAll">false</boolProp>
+                    </IfController>
+                    <hashTree>
+                      <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="getProducts_Single" enabled="true">
+                        <intProp name="HTTPSampler.concurrentPool">6</intProp>
+                        <stringProp name="HTTPSampler.domain">${__property(url,,posters.xceptance.io)}</stringProp>
+                        <stringProp name="HTTPSampler.port">8443</stringProp>
+                        <stringProp name="HTTPSampler.protocol">https</stringProp>
+                        <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+                        <stringProp name="HTTPSampler.path">${productHits}</stringProp>
+                        <stringProp name="HTTPSampler.method">GET</stringProp>
+                        <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+                        <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
+                        <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="User Defined Variables">
+                          <collectionProp name="Arguments.arguments"/>
+                        </elementProp>
+                        <stringProp name="HTTPSampler.implementation">HttpClient4</stringProp>
+                      </HTTPSamplerProxy>
+                      <hashTree>
+                        <ConstantTimer guiclass="ConstantTimerGui" testclass="ConstantTimer" testname="thinktime" enabled="true">
+                          <stringProp name="ConstantTimer.delay">500</stringProp>
+                        </ConstantTimer>
+                        <hashTree/>
+                        <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager" enabled="true">
+                          <collectionProp name="HeaderManager.headers">
+                            <elementProp name="" elementType="Header">
+                              <stringProp name="Header.name">Accept-Encoding</stringProp>
+                              <stringProp name="Header.value">gzip, deflate, br, zstd</stringProp>
+                            </elementProp>
+                            <elementProp name="" elementType="Header">
+                              <stringProp name="Header.name">Accept-Language</stringProp>
+                              <stringProp name="Header.value">en-US,en;q=0.9 </stringProp>
+                            </elementProp>
+                            <elementProp name="" elementType="Header">
+                              <stringProp name="Header.name">User-Agent</stringProp>
+                              <stringProp name="Header.value">Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36</stringProp>
+                            </elementProp>
+                          </collectionProp>
+                        </HeaderManager>
+                        <hashTree/>
+                        <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="getProducts_OK" enabled="true">
+                          <collectionProp name="Asserion.test_strings">
+                            <stringProp name="49586">200</stringProp>
+                          </collectionProp>
+                          <boolProp name="Assertion.assume_success">false</boolProp>
+                          <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+                          <intProp name="Assertion.test_type">2</intProp>
+                          <stringProp name="Assertion.custom_message"></stringProp>
+                        </ResponseAssertion>
+                        <hashTree/>
+                        <HtmlExtractor guiclass="HtmlExtractorGui" testclass="HtmlExtractor" testname="getProducts" enabled="true">
+                          <stringProp name="HtmlExtractor.refname">productVariation</stringProp>
+                          <stringProp name="HtmlExtractor.expr">#product-detail-form-size-selection[onChange]</stringProp>
+                          <stringProp name="HtmlExtractor.attribute">onchange</stringProp>
+                          <stringProp name="HtmlExtractor.default">NotFound</stringProp>
+                          <boolProp name="HtmlExtractor.default_empty_value">false</boolProp>
+                          <stringProp name="HtmlExtractor.match_number"></stringProp>
+                          <stringProp name="HtmlExtractor.extractor_impl"></stringProp>
+                        </HtmlExtractor>
+                        <hashTree/>
+                        <HtmlExtractor guiclass="HtmlExtractorGui" testclass="HtmlExtractor" testname="getAddToCartButton" enabled="true">
+                          <stringProp name="HtmlExtractor.refname">addToCartButton</stringProp>
+                          <stringProp name="HtmlExtractor.expr">#btn-add-to-cart</stringProp>
+                          <stringProp name="HtmlExtractor.attribute">onclick</stringProp>
+                          <stringProp name="HtmlExtractor.default">NotFound</stringProp>
+                          <boolProp name="HtmlExtractor.default_empty_value">false</boolProp>
+                          <stringProp name="HtmlExtractor.match_number"></stringProp>
+                          <stringProp name="HtmlExtractor.extractor_impl"></stringProp>
+                        </HtmlExtractor>
+                        <hashTree/>
+                        <HtmlExtractor guiclass="HtmlExtractorGui" testclass="HtmlExtractor" testname="getSizeValue" enabled="true">
+                          <stringProp name="HtmlExtractor.refname">size</stringProp>
+                          <stringProp name="HtmlExtractor.expr">#product-detail-form-size-selection option</stringProp>
+                          <stringProp name="HtmlExtractor.attribute">value</stringProp>
+                          <stringProp name="HtmlExtractor.default">NotFound</stringProp>
+                          <boolProp name="HtmlExtractor.default_empty_value">false</boolProp>
+                          <stringProp name="HtmlExtractor.match_number"></stringProp>
+                          <stringProp name="HtmlExtractor.extractor_impl"></stringProp>
+                        </HtmlExtractor>
+                        <hashTree/>
+                        <HtmlExtractor guiclass="HtmlExtractorGui" testclass="HtmlExtractor" testname="getFinishValue" enabled="true">
+                          <stringProp name="HtmlExtractor.refname">finish</stringProp>
+                          <stringProp name="HtmlExtractor.expr">#product-detail-form-style-selection input[checked]</stringProp>
+                          <stringProp name="HtmlExtractor.attribute">value</stringProp>
+                          <stringProp name="HtmlExtractor.default">NotFound</stringProp>
+                          <boolProp name="HtmlExtractor.default_empty_value">false</boolProp>
+                          <stringProp name="HtmlExtractor.match_number"></stringProp>
+                          <stringProp name="HtmlExtractor.extractor_impl"></stringProp>
+                        </HtmlExtractor>
+                        <hashTree/>
+                      </hashTree>
+                    </hashTree>
+                  </hashTree>
+                  <IfController guiclass="IfControllerPanel" testclass="IfController" testname="Add To Cart Possible" enabled="true">
+                    <stringProp name="IfController.condition">${__groovy(!vars.get(&quot;addToCartButton&quot;).equals(&quot;NotFound&quot;))}</stringProp>
+                    <boolProp name="IfController.useExpression">true</boolProp>
+                    <boolProp name="IfController.evaluateAll">false</boolProp>
+                  </IfController>
+                  <hashTree>
+                    <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="getAddToCartElements" enabled="true">
+                      <stringProp name="cacheKey">true</stringProp>
+                      <stringProp name="filename"></stringProp>
+                      <stringProp name="parameters"></stringProp>
+                      <stringProp name="script">def inputString = vars.get(&quot;addToCartButton&quot;)
+
+log.info(vars.get(&quot;addToCartButton&quot;))
+
+// 2. Make sure the variable actually existed before trying to run regex on it
+if (inputString != null) {
+    
+    // 3. Run the regex matcher
+    def matcher = (inputString =~ /\d+/)
+    
+    if (matcher.find()) {
+        def firstDigitBlock = matcher[0]
+        log.info(&quot;Found the number: &quot; + firstDigitBlock)
+        vars.put(&quot;productID&quot;,firstDigitBlock)
+    } else {
+        log.warn(&quot;String was found, but no digits were inside it.&quot;)
+    }
+    
+} else {
+    log.error(&quot;The JMeter variable &apos;rawCartCall&apos; was null/empty! Check your previous extractor.&quot;)
+}</stringProp>
+                      <stringProp name="scriptLanguage">groovy</stringProp>
+                    </JSR223Sampler>
+                    <hashTree/>
+                    <IfController guiclass="IfControllerPanel" testclass="IfController" testname="addToCartButton" enabled="true">
+                      <stringProp name="IfController.condition">${__groovy(vars.get(&quot;addToCartButton&quot;)!= null)}</stringProp>
+                      <boolProp name="IfController.evaluateAll">false</boolProp>
+                      <boolProp name="IfController.useExpression">true</boolProp>
+                    </IfController>
+                    <hashTree>
+                      <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="addToCart" enabled="true">
+                        <intProp name="HTTPSampler.concurrentPool">6</intProp>
+                        <stringProp name="HTTPSampler.domain">${__property(url,,posters.xceptance.io)}</stringProp>
+                        <stringProp name="HTTPSampler.port">8443</stringProp>
+                        <stringProp name="HTTPSampler.protocol">https</stringProp>
+                        <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+                        <stringProp name="HTTPSampler.path">/en-US/addToCartSlider</stringProp>
+                        <stringProp name="HTTPSampler.method">GET</stringProp>
+                        <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+                        <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
+                        <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="User Defined Variables">
+                          <collectionProp name="Arguments.arguments">
+                            <elementProp name="productId" elementType="HTTPArgument">
+                              <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                              <stringProp name="Argument.value">${productID}</stringProp>
+                              <stringProp name="Argument.metadata">=</stringProp>
+                              <boolProp name="HTTPArgument.use_equals">true</boolProp>
+                              <stringProp name="Argument.name">productId</stringProp>
+                            </elementProp>
+                            <elementProp name="finish" elementType="HTTPArgument">
+                              <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                              <stringProp name="Argument.value">${finish}</stringProp>
+                              <stringProp name="Argument.metadata">=</stringProp>
+                              <boolProp name="HTTPArgument.use_equals">true</boolProp>
+                              <stringProp name="Argument.name">finish</stringProp>
+                            </elementProp>
+                            <elementProp name="size" elementType="HTTPArgument">
+                              <boolProp name="HTTPArgument.always_encode">true</boolProp>
+                              <stringProp name="Argument.value">${size}</stringProp>
+                              <stringProp name="Argument.metadata">=</stringProp>
+                              <boolProp name="HTTPArgument.use_equals">true</boolProp>
+                              <stringProp name="Argument.name">size</stringProp>
+                            </elementProp>
+                          </collectionProp>
+                        </elementProp>
+                        <stringProp name="HTTPSampler.implementation">HttpClient4</stringProp>
+                      </HTTPSamplerProxy>
+                      <hashTree>
+                        <ConstantTimer guiclass="ConstantTimerGui" testclass="ConstantTimer" testname="thinktime" enabled="true">
+                          <stringProp name="ConstantTimer.delay">500</stringProp>
+                        </ConstantTimer>
+                        <hashTree/>
+                        <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager" enabled="true">
+                          <collectionProp name="HeaderManager.headers">
+                            <elementProp name="" elementType="Header">
+                              <stringProp name="Header.name">Accept-Encoding</stringProp>
+                              <stringProp name="Header.value">gzip, deflate, br, zstd</stringProp>
+                            </elementProp>
+                            <elementProp name="" elementType="Header">
+                              <stringProp name="Header.name">Accept-Language</stringProp>
+                              <stringProp name="Header.value">en-US,en;q=0.9 </stringProp>
+                            </elementProp>
+                            <elementProp name="" elementType="Header">
+                              <stringProp name="Header.name">User-Agent</stringProp>
+                              <stringProp name="Header.value">Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36</stringProp>
+                            </elementProp>
+                          </collectionProp>
+                        </HeaderManager>
+                        <hashTree/>
+                        <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="getProducts_OK" enabled="true">
+                          <collectionProp name="Asserion.test_strings">
+                            <stringProp name="49586">200</stringProp>
+                          </collectionProp>
+                          <boolProp name="Assertion.assume_success">false</boolProp>
+                          <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+                          <intProp name="Assertion.test_type">2</intProp>
+                          <stringProp name="Assertion.custom_message"></stringProp>
+                        </ResponseAssertion>
+                        <hashTree/>
+                        <HtmlExtractor guiclass="HtmlExtractorGui" testclass="HtmlExtractor" testname="getProducts" enabled="true">
+                          <stringProp name="HtmlExtractor.refname">productVariation</stringProp>
+                          <stringProp name="HtmlExtractor.expr">#product-detail-form-size-selection[onChange]</stringProp>
+                          <stringProp name="HtmlExtractor.attribute">onchange</stringProp>
+                          <stringProp name="HtmlExtractor.default">NotFound</stringProp>
+                          <boolProp name="HtmlExtractor.default_empty_value">false</boolProp>
+                          <stringProp name="HtmlExtractor.match_number"></stringProp>
+                          <stringProp name="HtmlExtractor.extractor_impl"></stringProp>
+                        </HtmlExtractor>
+                        <hashTree/>
+                      </hashTree>
+                    </hashTree>
+                  </hashTree>
+                </hashTree>
+              </hashTree>
+            </hashTree>
+          </hashTree>
+        </hashTree>
+        <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="Open Cart" enabled="true">
+          <boolProp name="TransactionController.includeTimers">false</boolProp>
+        </TransactionController>
+        <hashTree>
+          <IfController guiclass="IfControllerPanel" testclass="IfController" testname="CssCartLinkSuccessfull" enabled="true">
+            <stringProp name="IfController.condition">${__groovy(!vars.get(&quot;cart&quot;).equals(&quot;NotFound&quot;))}</stringProp>
+            <boolProp name="IfController.useExpression">false</boolProp>
+            <boolProp name="IfController.evaluateAll">false</boolProp>
+          </IfController>
+          <hashTree>
+            <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="View Cart" enabled="true">
+              <stringProp name="HTTPSampler.domain">${__property(url,,posters.xceptance.io)}</stringProp>
+              <stringProp name="HTTPSampler.port">${portNr}</stringProp>
+              <stringProp name="HTTPSampler.protocol">https</stringProp>
+              <stringProp name="HTTPSampler.path">${cart}</stringProp>
+              <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+              <stringProp name="HTTPSampler.method">GET</stringProp>
+              <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+              <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
+              <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="User Defined Variables">
+                <collectionProp name="Arguments.arguments"/>
+              </elementProp>
+            </HTTPSamplerProxy>
+            <hashTree>
+              <ConstantTimer guiclass="ConstantTimerGui" testclass="ConstantTimer" testname="thinktime" enabled="true">
+                <stringProp name="ConstantTimer.delay">100</stringProp>
+              </ConstantTimer>
+              <hashTree/>
+              <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager" enabled="true">
+                <collectionProp name="HeaderManager.headers">
+                  <elementProp name="" elementType="Header">
+                    <stringProp name="Header.name">Accept-Encoding</stringProp>
+                    <stringProp name="Header.value">gzip, deflate, br, zstd</stringProp>
+                  </elementProp>
+                  <elementProp name="" elementType="Header">
+                    <stringProp name="Header.name">Accept-Language</stringProp>
+                    <stringProp name="Header.value">en-US,en;q=0.9 </stringProp>
+                  </elementProp>
+                  <elementProp name="" elementType="Header">
+                    <stringProp name="Header.name">User-Agent</stringProp>
+                    <stringProp name="Header.value">Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36</stringProp>
+                  </elementProp>
+                </collectionProp>
+              </HeaderManager>
+              <hashTree/>
+              <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="check_Homepage_Result_OK" enabled="true">
+                <collectionProp name="Asserion.test_strings">
+                  <stringProp name="49586">200</stringProp>
+                </collectionProp>
+                <boolProp name="Assertion.assume_success">false</boolProp>
+                <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+                <intProp name="Assertion.test_type">2</intProp>
+                <stringProp name="Assertion.custom_message"></stringProp>
+              </ResponseAssertion>
+              <hashTree/>
+              <HtmlExtractor guiclass="HtmlExtractorGui" testclass="HtmlExtractor" testname="GetCategories" enabled="true">
+                <stringProp name="HtmlExtractor.refname">categories</stringProp>
+                <stringProp name="HtmlExtractor.expr">#header-categories a</stringProp>
+                <stringProp name="HtmlExtractor.attribute">href</stringProp>
+                <stringProp name="HtmlExtractor.default">NotFound</stringProp>
+                <boolProp name="HtmlExtractor.default_empty_value">false</boolProp>
+                <stringProp name="HtmlExtractor.match_number">0</stringProp>
+                <stringProp name="HtmlExtractor.extractor_impl"></stringProp>
+              </HtmlExtractor>
+              <hashTree/>
+            </hashTree>
+          </hashTree>
+        </hashTree>
+        <ResultCollector guiclass="ViewResultsFullVisualizer" testclass="ResultCollector" testname="View Results Tree" enabled="true">
+          <boolProp name="ResultCollector.error_logging">false</boolProp>
+          <objProp>
+            <name>saveConfig</name>
+            <value class="SampleSaveConfiguration">
+              <time>true</time>
+              <latency>true</latency>
+              <timestamp>true</timestamp>
+              <success>true</success>
+              <label>true</label>
+              <code>true</code>
+              <message>true</message>
+              <threadName>true</threadName>
+              <dataType>true</dataType>
+              <encoding>false</encoding>
+              <assertions>true</assertions>
+              <subresults>true</subresults>
+              <responseData>false</responseData>
+              <samplerData>false</samplerData>
+              <xml>false</xml>
+              <fieldNames>true</fieldNames>
+              <responseHeaders>false</responseHeaders>
+              <requestHeaders>false</requestHeaders>
+              <responseDataOnError>false</responseDataOnError>
+              <saveAssertionResultsFailureMessage>true</saveAssertionResultsFailureMessage>
+              <assertionsResultsToSave>0</assertionsResultsToSave>
+              <bytes>true</bytes>
+              <sentBytes>true</sentBytes>
+              <url>true</url>
+              <threadCounts>true</threadCounts>
+              <idleTime>true</idleTime>
+              <connectTime>true</connectTime>
+            </value>
+          </objProp>
+          <stringProp name="filename"></stringProp>
+        </ResultCollector>
+        <hashTree/>
+      </hashTree>
+    </hashTree>
+  </hashTree>
+</jmeterTestPlan>
