@@ -1,27 +1,29 @@
-package com.xceptance.jmxrunner;
+package com.xceptance.jmxrunner.core;
 
-import org.apache.jmeter.reporters.AbstractListenerElement;
-import org.apache.jmeter.samplers.SampleEvent;
-import org.apache.jmeter.samplers.SampleListener;
-import org.apache.jmeter.samplers.SampleResult;
-import com.xceptance.xlt.api.engine.RequestData;
-import com.xceptance.xlt.api.engine.ActionData;
-import com.xceptance.xlt.engine.SessionImpl;
-import com.xceptance.xlt.engine.resultbrowser.RequestHistory;
-import org.htmlunit.WebRequest;
-import org.htmlunit.WebResponse;
-import org.htmlunit.WebResponseData;
-import org.htmlunit.util.NameValuePair;
-import org.htmlunit.HttpMethod;
 import java.io.Serializable;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Queue;
 
+import org.apache.jmeter.samplers.SampleEvent;
+import org.apache.jmeter.samplers.SampleListener;
+import org.apache.jmeter.samplers.SampleResult;
+import org.apache.jmeter.reporters.AbstractListenerElement;
+import org.htmlunit.HttpMethod;
+import org.htmlunit.WebRequest;
+import org.htmlunit.WebResponse;
+import org.htmlunit.WebResponseData;
+import org.htmlunit.util.NameValuePair;
+
+import com.xceptance.xlt.api.engine.ActionData;
+import com.xceptance.xlt.api.engine.RequestData;
+import com.xceptance.xlt.engine.SessionImpl;
+import com.xceptance.xlt.engine.resultbrowser.RequestHistory;
+
 /**
  * A custom JMeter listener implementing {@link SampleListener} that acts as a bridge
- * to translate and log JMeter execution results as native XLT metrics.
+ * to translate and log JMeter execution results as native XLT metrics and Result Browser entries.
  */
 public class XltSampleListener extends AbstractListenerElement implements SampleListener, Serializable
 {
@@ -29,7 +31,7 @@ public class XltSampleListener extends AbstractListenerElement implements Sample
      * Serial version UID for serialization compatibility.
      */
     private static final long serialVersionUID = 1L;
-    
+
     /**
      * A shared, static queue to hold metrics data when instances are cloned.
      */
@@ -413,7 +415,6 @@ public class XltSampleListener extends AbstractListenerElement implements Sample
             );
 
             requestHistory.add(actionName, webRequest, webResponse, requestData);
-
         }
         catch (Throwable t)
         {

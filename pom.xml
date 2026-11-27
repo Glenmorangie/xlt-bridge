@@ -81,6 +81,23 @@
             <version>3.0.21</version>
             <type>pom</type>
         </dependency>
+
+        <!-- JavaScript Scripting support for JSR223 Samplers and JMeter __javaScript function -->
+        <dependency>
+            <groupId>org.mozilla</groupId>
+            <artifactId>rhino-engine</artifactId>
+            <version>1.7.14</version>
+        </dependency>
+        <dependency>
+            <groupId>org.mozilla</groupId>
+            <artifactId>rhino</artifactId>
+            <version>1.7.14</version>
+        </dependency>
+        <dependency>
+            <groupId>commons-lang</groupId>
+            <artifactId>commons-lang</artifactId>
+            <version>2.6</version>
+        </dependency>
     </dependencies>
 
     <build>
@@ -102,7 +119,11 @@
                     <includes>
                         <include>**/*TestCase.java</include>
                         <include>**/*Test.java</include>
+                        <include>**/*Shopper.java</include>
                     </includes>
+                    <systemPropertyVariables>
+                        <java.util.prefs.PreferencesFactory>com.xceptance.jmxrunner.core.InMemoryPreferencesFactory</java.util.prefs.PreferencesFactory>
+                    </systemPropertyVariables>
                 </configuration>
                 <dependencies>
                     <dependency>

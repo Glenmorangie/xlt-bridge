@@ -1,0 +1,4 @@
+moduleName=groovy-collection-extension
+moduleVersion=1.0.0
+extensionClasses=com.xceptance.jmxrunner.core.GroovyCollectionExtension
+staticExtensionClasses=
