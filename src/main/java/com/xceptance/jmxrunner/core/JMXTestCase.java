@@ -4,27 +4,37 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
-import java.lang.Thread.UncaughtExceptionHandler;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.Locale;
-import java.util.Queue;
-import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 import org.apache.jmeter.JMeter;
 import org.apache.jmeter.config.CSVDataSet;
 import org.apache.jmeter.control.TransactionController;
 import org.apache.jmeter.engine.StandardJMeterEngine;
 import org.apache.jmeter.save.SaveService;
+import org.apache.jmeter.testelement.TestElement;
 import org.apache.jmeter.threads.JMeterContextService;
 import org.apache.jmeter.util.JMeterUtils;
+import org.apache.jmeter.util.JSR223TestElement;
 import org.apache.jorphan.collections.HashTree;
+import org.apache.jorphan.collections.ListedHashTree;
 import org.apache.jorphan.collections.SearchByClass;
 import org.junit.Test;
+import org.slf4j.LoggerFactory;
 
-import com.xceptance.xlt.api.engine.RequestData;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.thoughtworks.xstream.XStream;
 import com.xceptance.xlt.api.engine.Session;
+import com.xceptance.xlt.engine.SessionImpl;
 import com.xceptance.xlt.api.tests.AbstractTestCase;
+import sun.misc.Unsafe;
 
 /**
  * An abstract base test case that bridges Apache JMeter test plans (.jmx files)
@@ -44,6 +54,12 @@ public abstract class JMXTestCase extends AbstractTestCase
             System.setProperty("java.util.prefs.PreferencesFactory", InMemoryPreferencesFactory.class.getName());
         }
     }
+
+    /**
+     * Cache for fully parsed, converted, and pre-configured JMeter test plan templates
+     * keyed by canonical file path and last-modified timestamp.
+     */
+    private static final ConcurrentMap<String, HashTree> planTemplateCache = new ConcurrentHashMap<>();
 
     /**
      * A thread-safe global flag to track whether the JMeter environment and configurations
@@ -68,39 +84,136 @@ public abstract class JMXTestCase extends AbstractTestCase
     @Test
     public void testJmx() throws Exception
     {
-        // Register uncaught exception handler to capture crashes in background threads
-        UncaughtExceptionHandler originalHandler = Thread.getDefaultUncaughtExceptionHandler();
-        Thread.setDefaultUncaughtExceptionHandler((t, e) ->
+        String jmxPath = getJmxFilePath();
+        if (jmxPath == null || jmxPath.trim().isEmpty())
         {
-            System.err.println("UNCAUGHT EXCEPTION in thread \"" + t.getName() + "\":");
-            e.printStackTrace();
-        });
+            throw new IllegalArgumentException("JMX file path is not configured.");
+        }
+
+        // Retrieve cached pre-parsed template tree and deep-clone an isolated copy for this iteration
+        HashTree testPlanTree = cloneTree(getOrLoadTemplateTree(jmxPath));
+
+        StandardJMeterEngine jmeter = new StandardJMeterEngine();
+        jmeter.configure(testPlanTree);
 
         try
         {
-            // Read JMX file path dynamically
-            String jmxPath = getJmxFilePath();
-            if (jmxPath == null || jmxPath.trim().isEmpty())
+            jmeter.run();
+        }
+        catch (Throwable e)
+        {
+            System.err.println("Exception during JMX execution: " + e.getMessage());
+            e.printStackTrace();
+            Session.getCurrent().setFailed();
+            throw new RuntimeException(e);
+        }
+        finally
+        {
+            try
             {
-                throw new IllegalArgumentException("JMX file path is not configured.");
+                jmeter.reset();
+            }
+            catch (Throwable t)
+            {
+                System.err.println("Error resetting JMeter engine: " + t.getMessage());
+            }
+            try
+            {
+                JMeterContextService.endTest();
+            }
+            catch (Throwable t)
+            {
+                System.err.println("Error ending JMeter context: " + t.getMessage());
+            }
+        }
+
+        Session session = Session.getCurrent();
+        if (session.hasFailed())
+        {
+            Throwable failReason = null;
+            if (session instanceof SessionImpl)
+            {
+                failReason = ((SessionImpl) session).getFailReason();
             }
 
-            File jmxFile = new File(jmxPath);
-            if (!jmxFile.exists() || !jmxFile.isFile())
+            if (failReason instanceof AssertionError)
             {
-                throw new FileNotFoundException("JMX test plan file not found at: " + jmxFile.getAbsolutePath());
+                throw (AssertionError) failReason;
+            }
+            else if (failReason != null)
+            {
+                throw new AssertionError("JMeter test plan execution failed: " + failReason.getMessage(), failReason);
+            }
+            else
+            {
+                throw new AssertionError("JMeter test plan execution encountered one or more failed samples.");
+            }
+        }
+    }
+
+    /**
+     * Retrieves or loads, converts, and pre-configures a JMeter test plan template for the given JMX path.
+     * If already cached, returns the template immediately without hitting the filesystem.
+     * 
+     * @param jmxPath the JMX file path
+     * @return the pre-configured {@link HashTree} template
+     * @throws Exception if loading or conversion fails
+     */
+    protected static HashTree getOrLoadTemplateTree(String jmxPath) throws Exception
+    {
+        HashTree template = planTemplateCache.get(jmxPath);
+        if (template != null)
+        {
+            return template;
+        }
+
+        File jmxFile = new File(jmxPath);
+        if (!jmxFile.exists() || !jmxFile.isFile())
+        {
+            throw new FileNotFoundException("JMX test plan file not found at: " + jmxFile.getAbsolutePath());
+        }
+
+        template = getOrLoadTemplateTree(jmxFile);
+        planTemplateCache.put(jmxPath, template);
+        return template;
+    }
+
+    /**
+     * Retrieves or loads, converts, and pre-configures a JMeter test plan template for the given JMX file.
+     * The parsed structure is cached across all test threads and iterations to avoid redundant XML parsing,
+     * regex processing, element conversions, and file path resolutions.
+     * 
+     * @param jmxFile the JMX file
+     * @return the pre-configured {@link HashTree} template
+     * @throws Exception if loading or conversion fails
+     */
+    protected static HashTree getOrLoadTemplateTree(File jmxFile) throws Exception
+    {
+        String cacheKey = jmxFile.getCanonicalPath() + "@" + jmxFile.lastModified();
+        HashTree template = planTemplateCache.get(cacheKey);
+        if (template != null)
+        {
+            return template;
+        }
+
+        synchronized (planTemplateCache)
+        {
+            template = planTemplateCache.get(cacheKey);
+            if (template != null)
+            {
+                return template;
             }
 
             initJMeter();
 
-            HashTree testPlanTree = SaveService.loadTree(jmxFile);
+            HashTree loadedTree = loadTestPlan(jmxFile);
 
             // Remove disabled elements and replace test plan GUI items, matching standard JMeter execution
-            JMeter.convertSubTree(testPlanTree);
+            JMeter.convertSubTree(loadedTree);
 
-            // Auto-resolve CSV Data Set Config file paths to ensure correct loading on all agents
+            // Auto-resolve CSV Data Set Config file paths once during plan preparation
             SearchByClass<CSVDataSet> csvSearcher = new SearchByClass<>(CSVDataSet.class);
-            testPlanTree.traverse(csvSearcher);
+            loadedTree.traverse(csvSearcher);
             for (CSVDataSet csv : csvSearcher.getSearchResults())
             {
                 String filename = csv.getPropertyAsString("filename");
@@ -152,68 +265,51 @@ public abstract class JMXTestCase extends AbstractTestCase
                 }
             }
 
-            // Create a queue to gather metrics thread-safely
-            Queue<RequestData> metricsQueue = new ConcurrentLinkedQueue<>();
-
-            // Inject our XLT listener into the test plan tree to capture samplers results
-            XltSampleListener xltListener = new XltSampleListener(metricsQueue);
-
-            // In JMeter HashTree structure, the first key at root is the TestPlan element.
-            // We add our listener as a child of the TestPlan so it receives events for all samplers.
-            Object rootElement = testPlanTree.getArray()[0];
-            testPlanTree.add(rootElement, xltListener);
-
             // Ensure all Transaction Controllers generate parent samples and include timer
             // durations so they can be mapped directly to XLT Actions with accurate timeframe alignments.
             SearchByClass<TransactionController> tcSearcher = new SearchByClass<>(TransactionController.class);
-            testPlanTree.traverse(tcSearcher);
+            loadedTree.traverse(tcSearcher);
             for (TransactionController tc : tcSearcher.getSearchResults())
             {
                 tc.setGenerateParentSample(true);
                 tc.setIncludeTimers(true);
             }
 
-            StandardJMeterEngine jmeter = new StandardJMeterEngine();
-            jmeter.configure(testPlanTree);
+            // Pre-attach our XLT listener directly to the TestPlan root of the template
+            // so every cloned tree inherits it automatically without per-iteration insertion overhead.
+            Object rootElement = loadedTree.getArray()[0];
+            loadedTree.add(rootElement, new XltSampleListener());
 
-            try
-            {
-                jmeter.run();
-            }
-            catch (Throwable e)
-            {
-                System.err.println("Exception during JMX execution: " + e.getMessage());
-                e.printStackTrace();
-                Session.getCurrent().setFailed();
-                throw new RuntimeException(e);
-            }
-            finally
-            {
-                try
-                {
-                    jmeter.reset();
-                }
-                catch (Throwable t)
-                {
-                    System.err.println("Error resetting JMeter engine: " + t.getMessage());
-                }
-                try
-                {
-                    JMeterContextService.endTest();
-                }
-                catch (Throwable t)
-                {
-                    System.err.println("Error ending JMeter context: " + t.getMessage());
-                }
-
-                // Clean up resources; metrics have been logged to XLT in real-time
-                metricsQueue.clear();
-            }
+            planTemplateCache.put(cacheKey, loadedTree);
+            return loadedTree;
         }
-        finally
+    }
+
+    /**
+     * Recursively creates an independent deep clone of a JMeter {@link HashTree},
+     * cloning every {@link TestElement} node key and its corresponding subtree while
+     * preserving element ordering (e.g. for {@link ListedHashTree}).
+     * 
+     * @param sourceTree the source tree template
+     * @return a completely independent, deep-cloned {@link HashTree}
+     */
+    private static HashTree cloneTree(HashTree sourceTree)
+    {
+        HashTree newTree = (sourceTree instanceof ListedHashTree) ? new ListedHashTree() : new HashTree();
+        for (Object key : sourceTree.list())
         {
-            Thread.setDefaultUncaughtExceptionHandler(originalHandler);
+            Object clonedKey = (key instanceof TestElement) ? ((TestElement) key).clone() : key;
+            HashTree subTree = sourceTree.getTree(key);
+            if (subTree != null)
+            {
+                newTree.set(clonedKey, cloneTree(subTree));
+            }
+            else
+            {
+                newTree.add(clonedKey);
+            }
         }
+        return newTree;
     }
 
     /**
@@ -227,6 +323,16 @@ public abstract class JMXTestCase extends AbstractTestCase
         if (jmeterInitialized)
         {
             return;
+        }
+
+        // Register uncaught exception handler once to capture crashes in background threads
+        if (Thread.getDefaultUncaughtExceptionHandler() == null)
+        {
+            Thread.setDefaultUncaughtExceptionHandler((t, e) ->
+            {
+                System.err.println("UNCAUGHT EXCEPTION in thread \"" + t.getName() + "\":");
+                e.printStackTrace();
+            });
         }
 
         File jmeterHome = new File("target/jmeter");
@@ -260,7 +366,113 @@ public abstract class JMXTestCase extends AbstractTestCase
         // Load JMX XML converters list
         SaveService.loadProperties();
 
+        // Install persistent cache for JSR-223 compiled scripts across iterations
+        installPersistentScriptCache();
+
         jmeterInitialized = true;
+    }
+
+    /**
+     * Installs a cache wrapper on JMeter's {@link JSR223TestElement#COMPILED_SCRIPT_CACHE}
+     * that ignores {@code invalidateAll()} calls triggered by {@code testEnded()} between iterations.
+     * This preserves compiled Groovy/JSR-223 scripts across the entire life of the XLT test run,
+     * eliminating repetitive script compilation and dynamic class generation.
+     */
+    private static void installPersistentScriptCache()
+    {
+        try
+        {
+            Field cacheField = JSR223TestElement.class.getDeclaredField("COMPILED_SCRIPT_CACHE");
+            cacheField.setAccessible(true);
+            Cache<?, ?> origCache = (Cache<?, ?>) cacheField.get(null);
+            if (origCache != null && !Proxy.isProxyClass(origCache.getClass()))
+            {
+                Field unsafeField = Unsafe.class.getDeclaredField("theUnsafe");
+                unsafeField.setAccessible(true);
+                Unsafe unsafe = (Unsafe) unsafeField.get(null);
+
+                Object base = unsafe.staticFieldBase(cacheField);
+                long offset = unsafe.staticFieldOffset(cacheField);
+
+                Cache<?, ?> proxyCache = (Cache<?, ?>) Proxy.newProxyInstance(
+                    Cache.class.getClassLoader(),
+                    new Class<?>[] { Cache.class },
+                    (proxy, method, methodArgs) ->
+                    {
+                        if ("invalidateAll".equals(method.getName()))
+                        {
+                            // Ignore cache invalidation between iterations to preserve compiled Groovy scripts across the XLT run
+                            return null;
+                        }
+                        try
+                        {
+                            return method.invoke(origCache, methodArgs);
+                        }
+                        catch (java.lang.reflect.InvocationTargetException ite)
+                        {
+                            Throwable cause = ite.getCause() != null ? ite.getCause() : ite;
+                            if (cause instanceof Exception)
+                            {
+                                throw (Exception) cause;
+                            }
+                            if (cause instanceof Error)
+                            {
+                                throw (Error) cause;
+                            }
+                            throw ite;
+                        }
+                    }
+                );
+
+                unsafe.putObject(base, offset, proxyCache);
+            }
+        }
+        catch (Throwable t)
+        {
+            LoggerFactory.getLogger(JMXTestCase.class).warn("Could not install persistent JSR223 script cache: {}", t.getMessage());
+        }
+    }
+
+    /**
+     * Loads the test plan from the given JMX file.
+     * <p>
+     * First attempts the standard {@link SaveService#loadTree(File)}. If XML parsing fails
+     * (e.g. due to syntax glitches in the JMX file such as missing opening brackets in closing tags),
+     * it sanitizes the XML in memory without altering the physical file on disk.
+     * </p>
+     * 
+     * @param jmxFile the JMX file on disk
+     * @return the loaded {@link HashTree}
+     * @throws Exception if loading fails
+     */
+    private static HashTree loadTestPlan(File jmxFile) throws Exception
+    {
+        try
+        {
+            return SaveService.loadTree(jmxFile);
+        }
+        catch (Exception e)
+        {
+            LoggerFactory.getLogger(JMXTestCase.class).warn("Standard JMX loading failed for '{}' ({}); attempting in-memory sanitization...",
+                jmxFile.getName(), e.getMessage());
+
+            String content = Files.readString(jmxFile.toPath(), StandardCharsets.UTF_8);
+
+            // Sanitize tags missing '<' on closing tags (e.g. 'XCDefaultRegexExtractor/stringProp>')
+            String sanitized = content.replaceAll("([a-zA-Z0-9_.-]+)/([a-zA-Z0-9_.-]+>)", "$1</$2");
+
+            // Upgrade legacy commons-lang packages to commons-lang3 in memory without altering the file on disk
+            sanitized = sanitized.replace("org.apache.commons.lang.RandomStringUtils", "org.apache.commons.lang3.RandomStringUtils");
+
+            Field jmxSaverField = SaveService.class.getDeclaredField("JMXSAVER");
+            jmxSaverField.setAccessible(true);
+            XStream jmxSaver = (XStream) jmxSaverField.get(null);
+
+            Object scriptWrapper = jmxSaver.fromXML(sanitized);
+            Field testPlanField = scriptWrapper.getClass().getDeclaredField("testPlan");
+            testPlanField.setAccessible(true);
+            return (HashTree) testPlanField.get(scriptWrapper);
+        }
     }
 
     /**

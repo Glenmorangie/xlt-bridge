@@ -4,7 +4,6 @@ import java.io.Serializable;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Queue;
 
 import org.apache.jmeter.samplers.SampleEvent;
 import org.apache.jmeter.samplers.SampleListener;
@@ -18,6 +17,7 @@ import org.htmlunit.util.NameValuePair;
 
 import com.xceptance.xlt.api.engine.ActionData;
 import com.xceptance.xlt.api.engine.RequestData;
+import com.xceptance.xlt.api.util.XltLogger;
 import com.xceptance.xlt.engine.SessionImpl;
 import com.xceptance.xlt.engine.resultbrowser.RequestHistory;
 
@@ -28,19 +28,16 @@ import com.xceptance.xlt.engine.resultbrowser.RequestHistory;
 public class XltSampleListener extends AbstractListenerElement implements SampleListener, Serializable
 {
     /**
+     * Diagnostic counters to track listener events and logged data records.
+     */
+    public static final java.util.concurrent.atomic.AtomicInteger sampleCount = new java.util.concurrent.atomic.AtomicInteger();
+    public static final java.util.concurrent.atomic.AtomicInteger actionCount = new java.util.concurrent.atomic.AtomicInteger();
+    public static final java.util.concurrent.atomic.AtomicInteger requestCount = new java.util.concurrent.atomic.AtomicInteger();
+
+    /**
      * Serial version UID for serialization compatibility.
      */
     private static final long serialVersionUID = 1L;
-
-    /**
-     * A shared, static queue to hold metrics data when instances are cloned.
-     */
-    private static volatile Queue<RequestData> sharedQueue;
-
-    /**
-     * The local instance queue to hold metrics data.
-     */
-    private transient Queue<RequestData> queue;
 
     /**
      * Default constructor for JMeter engine deserialization and instantiation.
@@ -51,47 +48,14 @@ public class XltSampleListener extends AbstractListenerElement implements Sample
     }
 
     /**
-     * Constructs the listener and registers the specified metrics queue.
-     * 
-     * @param queue the queue to record request metrics
-     */
-    public XltSampleListener(Queue<RequestData> queue)
-    {
-        this.queue = queue;
-        sharedQueue = queue;
-    }
-
-    /**
-     * Registers a shared metrics queue for cloned instances of this listener.
-     * 
-     * @param queue the queue to share across cloned listener instances
-     */
-    public static void setSharedQueue(Queue<RequestData> queue)
-    {
-        sharedQueue = queue;
-    }
-
-    /**
-     * Retrieves the active queue to report metrics, falling back to the shared queue if needed.
-     * 
-     * @return the active metrics queue
-     */
-    private Queue<RequestData> getQueue()
-    {
-        return queue != null ? queue : sharedQueue;
-    }
-
-    /**
-     * Clones this listener instance, maintaining a reference to the active queue.
+     * Clones this listener instance.
      * 
      * @return the cloned listener instance
      */
     @Override
     public Object clone()
     {
-        XltSampleListener clone = (XltSampleListener) super.clone();
-        clone.queue = this.queue;
-        return clone;
+        return (XltSampleListener) super.clone();
     }
 
     /**
@@ -102,6 +66,7 @@ public class XltSampleListener extends AbstractListenerElement implements Sample
     @Override
     public void sampleOccurred(SampleEvent event)
     {
+        sampleCount.incrementAndGet();
         SampleResult result = event.getResult();
         if (result == null)
         {
@@ -131,14 +96,22 @@ public class XltSampleListener extends AbstractListenerElement implements Sample
                     actionName = "Transaction";
                 }
 
+                XltLogger.runTimeLogger.info(String.format("### Action '%s' started", actionName));
+
                 // Log the action data record with correct historical timestamps
                 ActionData actionData = new ActionData(actionName);
                 actionData.setTime(result.getStartTime());
                 actionData.setRunTime((int) result.getTime());
                 actionData.setFailed(!result.isSuccessful());
 
+                if (!result.isSuccessful())
+                {
+                    recordFailure(result);
+                }
+
                 try
                 {
+                    actionCount.incrementAndGet();
                     com.xceptance.xlt.api.engine.Session.getCurrent().getDataManager().logDataRecord(actionData);
                 }
                 catch (Throwable t)
@@ -166,6 +139,15 @@ public class XltSampleListener extends AbstractListenerElement implements Sample
                 {
                     System.err.println("Error registering action in RequestHistory: " + t.getMessage());
                 }
+
+                if (result.isSuccessful())
+                {
+                    XltLogger.runTimeLogger.info(String.format("### Action '%s' finished after %d ms", actionName, result.getTime()));
+                }
+                else
+                {
+                    XltLogger.runTimeLogger.error(String.format("### Action '%s' FAILED after %d ms", actionName, result.getTime()));
+                }
             }
             // If it has no URL and no sub-results, it is a script sampler and we skip it.
             return;
@@ -178,14 +160,22 @@ public class XltSampleListener extends AbstractListenerElement implements Sample
             actionName = "HTTP Action";
         }
 
+        XltLogger.runTimeLogger.info(String.format("### Action '%s' started", actionName));
+
         // Log the action data record with correct historical timestamps
         ActionData actionData = new ActionData(actionName);
         actionData.setTime(result.getStartTime());
         actionData.setRunTime((int) result.getTime());
         actionData.setFailed(!result.isSuccessful());
 
+        if (!result.isSuccessful())
+        {
+            recordFailure(result);
+        }
+
         try
         {
+            actionCount.incrementAndGet();
             com.xceptance.xlt.api.engine.Session.getCurrent().getDataManager().logDataRecord(actionData);
         }
         catch (Throwable t)
@@ -218,6 +208,15 @@ public class XltSampleListener extends AbstractListenerElement implements Sample
         catch (Throwable t)
         {
             System.err.println("Error registering action in RequestHistory: " + t.getMessage());
+        }
+
+        if (result.isSuccessful())
+        {
+            XltLogger.runTimeLogger.info(String.format("### Action '%s' finished after %d ms", actionName, result.getTime()));
+        }
+        else
+        {
+            XltLogger.runTimeLogger.error(String.format("### Action '%s' FAILED after %d ms", actionName, result.getTime()));
         }
     }
 
@@ -263,6 +262,11 @@ public class XltSampleListener extends AbstractListenerElement implements Sample
         requestData.setRunTime(result.getTime());
         requestData.setFailed(!result.isSuccessful());
 
+        if (!result.isSuccessful())
+        {
+            recordFailure(result);
+        }
+
         // Parse response code cleanly
         try
         {
@@ -291,6 +295,7 @@ public class XltSampleListener extends AbstractListenerElement implements Sample
         // Log the metrics record directly in real-time
         try
         {
+            requestCount.incrementAndGet();
             com.xceptance.xlt.api.engine.Session.getCurrent().getDataManager().logDataRecord(requestData);
         }
         catch (Throwable t)
@@ -298,15 +303,21 @@ public class XltSampleListener extends AbstractListenerElement implements Sample
             System.err.println("Error logging RequestData: " + t.getMessage());
         }
 
+        // Log request execution to XLT runtime logger
+        String urlStr = result.getUrlAsString();
+        if (urlStr != null && !urlStr.trim().isEmpty())
+        {
+            XltLogger.runTimeLogger.info(String.format("Loading %s", urlStr));
+        }
+
+        if (!result.isSuccessful())
+        {
+            XltLogger.runTimeLogger.error(String.format("Request '%s' (%s) FAILED with status %d after %d ms",
+                result.getSampleLabel(), urlStr, requestData.getResponseCode(), result.getTime()));
+        }
+
         // Add request/response details to XLT's Result Browser history
         addToRequestHistory(result, requestData, actionName);
-
-        // Queue the request data to be logged by the main XLT thread (retained as backup)
-        Queue<RequestData> q = getQueue();
-        if (q != null)
-        {
-            q.offer(requestData);
-        }
     }
 
     /**
@@ -420,6 +431,36 @@ public class XltSampleListener extends AbstractListenerElement implements Sample
         {
             System.err.println("Error adding request to XLT RequestHistory: " + t.getMessage());
             t.printStackTrace();
+        }
+    }
+
+    /**
+     * Records a sample or action failure in the current XLT session.
+     * 
+     * @param result the failed JMeter sample result
+     */
+    private void recordFailure(SampleResult result)
+    {
+        try
+        {
+            com.xceptance.xlt.api.engine.Session currentSession = com.xceptance.xlt.api.engine.Session.getCurrent();
+            currentSession.setFailed();
+            if (currentSession instanceof SessionImpl)
+            {
+                SessionImpl session = (SessionImpl) currentSession;
+                if (session.getFailReason() == null)
+                {
+                    String label = result.getSampleLabel();
+                    String code = result.getResponseCode();
+                    String msg = result.getResponseMessage();
+                    String details = "Sample '" + label + "' failed (Status: " + code + ", Message: " + msg + ")";
+                    session.setFailReason(new AssertionError(details));
+                }
+            }
+        }
+        catch (Throwable t)
+        {
+            System.err.println("Error recording failure in XLT session: " + t.getMessage());
         }
     }
 

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+###############################################################################
+#
+# Agent Logging Configuration (XLT 10 Logback)
+#
+###############################################################################
+-->
+<configuration>
+
+    <!-- Rolling File Appender -->
+    <appender name="File" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${com.xceptance.xlt.agent.home:-.}/results/agent.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.FixedWindowRollingPolicy">
+            <fileNamePattern>${com.xceptance.xlt.agent.home:-.}/results/agent-%i.log</fileNamePattern>
+            <minIndex>1</minIndex>
+            <maxIndex>9</maxIndex>
+        </rollingPolicy>
+        <triggeringPolicy class="ch.qos.logback.core.rolling.SizeBasedTriggeringPolicy">
+            <maxFileSize>10MB</maxFileSize>
+        </triggeringPolicy>
+        <encoder>
+            <pattern>[%d{yyyy/MM/dd-HH:mm:ss.SSS}] %-5p [%t] %c - %m%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- Quiet down third-party loggers -->
+    <logger name="org.htmlunit.IncorrectnessListenerImpl" level="OFF" />
+    <logger name="org.htmlunit.DefaultCssErrorHandler" level="OFF" />
+    <logger name="org.htmlunit.javascript.StrictErrorReporter" level="OFF" />
+    <logger name="org.htmlunit.javascript.host.css.CSSRule" level="OFF" />
+
+    <logger name="runtime" level="INFO" additivity="false">
+        <appender-ref ref="File" />
+    </logger>
+    <logger name="com.xceptance" level="INFO" additivity="false">
+        <appender-ref ref="File" />
+    </logger>
+    <logger name="org.htmlunit" level="WARN" additivity="false">
+        <appender-ref ref="File" />
+    </logger>
+    <logger name="org.apache.http" level="WARN" additivity="false">
+        <appender-ref ref="File" />
+    </logger>
+    <logger name="org.apache.http.wire" level="ERROR" additivity="false">
+        <appender-ref ref="File" />
+    </logger>
+
+    <!-- Root Logger -->
+    <root level="WARN">
+        <appender-ref ref="File" />
+    </root>
+
+</configuration>
+

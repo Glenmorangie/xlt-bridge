@@ -54,11 +54,22 @@ lib/
 # XLT test run results and generated report directories
 results/
 reports/
+report/
+testreport/
+test-report/
+test-reports/
+surefire-reports/
+config/testreport/
+config/xsl/
 
-# JMeter execution results and logs
+# JMeter execution results, metrics, and logs
 *.jtl
 *.log
 logs/
+*.hprof
+*.dump
+hs_err_pid*.log
+replay/
 
 # ------------------------------------------------------------------------------
 # OS-Specific Files
