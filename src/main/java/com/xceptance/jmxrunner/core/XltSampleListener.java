@@ -2,6 +2,7 @@ package com.xceptance.jmxrunner.core;
 
 import java.io.Serializable;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -106,7 +107,7 @@ public class XltSampleListener extends AbstractListenerElement implements Sample
 
                 if (!result.isSuccessful())
                 {
-                    recordFailure(result);
+                    recordFailure(result, actionName);
                 }
 
                 try
@@ -148,8 +149,52 @@ public class XltSampleListener extends AbstractListenerElement implements Sample
                 {
                     XltLogger.runTimeLogger.error(String.format("### Action '%s' FAILED after %d ms", actionName, result.getTime()));
                 }
+                return;
             }
-            // If it has no URL and no sub-results, it is a script sampler and we skip it.
+
+            // If it has no URL and no sub-results (e.g. script sampler like initVars)
+            if (!result.isSuccessful())
+            {
+                String failedSamplerName = result.getSampleLabel();
+                if (failedSamplerName == null || failedSamplerName.trim().isEmpty())
+                {
+                    failedSamplerName = "Script Sampler";
+                }
+                XltLogger.runTimeLogger.error(String.format("### Sampler '%s' FAILED: %s (ResponseCode: %s)",
+                    failedSamplerName, result.getResponseMessage(), result.getResponseCode()));
+
+                recordFailure(result, failedSamplerName);
+
+                ActionData actionData = new ActionData(failedSamplerName);
+                actionData.setTime(result.getStartTime());
+                actionData.setRunTime((int) result.getTime());
+                actionData.setFailed(true);
+                try
+                {
+                    actionCount.incrementAndGet();
+                    com.xceptance.xlt.api.engine.Session.getCurrent().getDataManager().logDataRecord(actionData);
+                }
+                catch (Throwable t)
+                {
+                    System.err.println("Error logging ActionData for failed sampler: " + t.getMessage());
+                }
+
+                processNonHttpRequest(result, failedSamplerName);
+
+                try
+                {
+                    SessionImpl session = (SessionImpl) com.xceptance.xlt.api.engine.Session.getCurrent();
+                    RequestHistory requestHistory = session.getRequestHistory();
+                    if (requestHistory != null)
+                    {
+                        requestHistory.add(failedSamplerName);
+                    }
+                }
+                catch (Throwable t)
+                {
+                    System.err.println("Error registering failed action in RequestHistory: " + t.getMessage());
+                }
+            }
             return;
         }
 
@@ -170,7 +215,7 @@ public class XltSampleListener extends AbstractListenerElement implements Sample
 
         if (!result.isSuccessful())
         {
-            recordFailure(result);
+            recordFailure(result, actionName);
         }
 
         try
@@ -233,6 +278,11 @@ public class XltSampleListener extends AbstractListenerElement implements Sample
         {
             processRequest(result, actionName);
         }
+        else if (!result.isSuccessful())
+        {
+            recordFailure(result, actionName);
+            processNonHttpRequest(result, actionName);
+        }
 
         // Recursively process any nested sub-results
         SampleResult[] subResults = result.getSubResults();
@@ -264,7 +314,7 @@ public class XltSampleListener extends AbstractListenerElement implements Sample
 
         if (!result.isSuccessful())
         {
-            recordFailure(result);
+            recordFailure(result, actionName);
         }
 
         // Parse response code cleanly
@@ -321,6 +371,72 @@ public class XltSampleListener extends AbstractListenerElement implements Sample
     }
 
     /**
+     * Processes a failed non-HTTP sampler (e.g. script sampler) by logging RequestData
+     * and adding it to the Result Browser.
+     * 
+     * @param result     the failed non-HTTP sample result
+     * @param actionName the associated action name
+     */
+    private void processNonHttpRequest(SampleResult result, String actionName)
+    {
+        RequestData requestData = new RequestData(result.getSampleLabel());
+        requestData.setTime(result.getStartTime());
+        requestData.setRunTime(result.getTime());
+        requestData.setFailed(!result.isSuccessful());
+
+        try
+        {
+            String codeStr = result.getResponseCode();
+            if (codeStr != null && !codeStr.trim().isEmpty())
+            {
+                requestData.setResponseCode(Integer.parseInt(codeStr.trim()));
+            }
+            else
+            {
+                requestData.setResponseCode(result.isSuccessful() ? 200 : 500);
+            }
+        }
+        catch (NumberFormatException e)
+        {
+            requestData.setResponseCode(result.isSuccessful() ? 200 : 500);
+        }
+
+        String label = result.getSampleLabel() != null ? result.getSampleLabel() : "sampler";
+        String safeName = label.replaceAll("[^a-zA-Z0-9_-]", "_");
+        String syntheticUrl = "http://jmeter.sampler/" + safeName;
+        requestData.setUrl(syntheticUrl);
+
+        byte[] body = result.getResponseData();
+        if (body == null || body.length == 0)
+        {
+            String msg = result.getResponseMessage();
+            if (msg != null && !msg.isEmpty())
+            {
+                body = msg.getBytes(StandardCharsets.UTF_8);
+            }
+            else
+            {
+                body = new byte[0];
+            }
+        }
+
+        requestData.setBytesReceived(body.length);
+        requestData.setBytesSent(0);
+
+        try
+        {
+            requestCount.incrementAndGet();
+            com.xceptance.xlt.api.engine.Session.getCurrent().getDataManager().logDataRecord(requestData);
+        }
+        catch (Throwable t)
+        {
+            System.err.println("Error logging RequestData for non-HTTP sampler: " + t.getMessage());
+        }
+
+        addToRequestHistory(result, requestData, actionName);
+    }
+
+    /**
      * Adds the detailed request and response payload information of a sampler to the XLT
      * Result Browser's request history.
      * 
@@ -340,6 +456,10 @@ public class XltSampleListener extends AbstractListenerElement implements Sample
             }
 
             String urlStr = result.getUrlAsString();
+            if (urlStr == null || urlStr.trim().isEmpty())
+            {
+                urlStr = requestData.getUrl() != null ? requestData.getUrl().toString() : null;
+            }
             if (urlStr == null || urlStr.trim().isEmpty())
             {
                 return;
@@ -379,15 +499,23 @@ public class XltSampleListener extends AbstractListenerElement implements Sample
 
             // Construct WebResponseData
             byte[] body = result.getResponseData();
-            if (body == null)
+            if (body == null || body.length == 0)
             {
-                body = new byte[0];
+                String msg = result.getResponseMessage();
+                if (msg != null && !msg.isEmpty())
+                {
+                    body = msg.getBytes(StandardCharsets.UTF_8);
+                }
+                else
+                {
+                    body = new byte[0];
+                }
             }
             int statusCode = requestData.getResponseCode();
             String statusMessage = result.getResponseMessage();
             if (statusMessage == null || statusMessage.trim().isEmpty())
             {
-                statusMessage = "OK";
+                statusMessage = (statusCode >= 200 && statusCode < 400) ? "OK" : "Error";
             }
 
             List<NameValuePair> headersList = new ArrayList<>();
@@ -441,21 +569,46 @@ public class XltSampleListener extends AbstractListenerElement implements Sample
      */
     private void recordFailure(SampleResult result)
     {
+        recordFailure(result, null);
+    }
+
+    /**
+     * Records a sample or action failure in the current XLT session.
+     * 
+     * @param result     the failed JMeter sample result
+     * @param actionName the associated action name
+     */
+    private void recordFailure(SampleResult result, String actionName)
+    {
         try
         {
             com.xceptance.xlt.api.engine.Session currentSession = com.xceptance.xlt.api.engine.Session.getCurrent();
-            currentSession.setFailed();
             if (currentSession instanceof SessionImpl)
             {
                 SessionImpl session = (SessionImpl) currentSession;
+                if (actionName != null && !actionName.trim().isEmpty())
+                {
+                    session.setCurrentActionName(actionName);
+                }
+                session.setFailed();
                 if (session.getFailReason() == null)
                 {
                     String label = result.getSampleLabel();
                     String code = result.getResponseCode();
                     String msg = result.getResponseMessage();
-                    String details = "Sample '" + label + "' failed (Status: " + code + ", Message: " + msg + ")";
-                    session.setFailReason(new AssertionError(details));
+                    String responseData = result.getResponseDataAsString();
+                    StringBuilder details = new StringBuilder();
+                    details.append("Sample '").append(label).append("' failed (Status: ").append(code).append(", Message: ").append(msg).append(")");
+                    if (responseData != null && !responseData.trim().isEmpty() && !responseData.equals(msg))
+                    {
+                        details.append("\nResponse Data: ").append(responseData.trim());
+                    }
+                    session.setFailReason(new AssertionError(details.toString()));
                 }
+            }
+            else if (currentSession != null)
+            {
+                currentSession.setFailed();
             }
         }
         catch (Throwable t)

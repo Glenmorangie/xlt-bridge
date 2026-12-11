@@ -18,11 +18,13 @@ import org.apache.jmeter.JMeter;
 import org.apache.jmeter.config.CSVDataSet;
 import org.apache.jmeter.control.TransactionController;
 import org.apache.jmeter.engine.StandardJMeterEngine;
+import org.apache.jmeter.threads.AbstractThreadGroup;
 import org.apache.jmeter.save.SaveService;
 import org.apache.jmeter.testelement.TestElement;
 import org.apache.jmeter.threads.JMeterContextService;
 import org.apache.jmeter.util.JMeterUtils;
 import org.apache.jmeter.util.JSR223TestElement;
+import org.apache.jmeter.util.ScriptingTestElement;
 import org.apache.jorphan.collections.HashTree;
 import org.apache.jorphan.collections.ListedHashTree;
 import org.apache.jorphan.collections.SearchByClass;
@@ -32,6 +34,7 @@ import org.slf4j.LoggerFactory;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.thoughtworks.xstream.XStream;
 import com.xceptance.xlt.api.engine.Session;
+import com.xceptance.xlt.api.util.XltLogger;
 import com.xceptance.xlt.engine.SessionImpl;
 import com.xceptance.xlt.api.tests.AbstractTestCase;
 import sun.misc.Unsafe;
@@ -104,7 +107,15 @@ public abstract class JMXTestCase extends AbstractTestCase
         {
             System.err.println("Exception during JMX execution: " + e.getMessage());
             e.printStackTrace();
-            Session.getCurrent().setFailed();
+            Session currentSession = Session.getCurrent();
+            if (currentSession != null)
+            {
+                currentSession.setFailed();
+                if (currentSession instanceof SessionImpl)
+                {
+                    ((SessionImpl) currentSession).setFailReason(e);
+                }
+            }
             throw new RuntimeException(e);
         }
         finally
@@ -275,6 +286,29 @@ public abstract class JMXTestCase extends AbstractTestCase
                 tc.setIncludeTimers(true);
             }
 
+            // In load tests we do not stop immediately on errors; we accept and log errors while continuing execution.
+            // Force on_sample_error to CONTINUE across all ThreadGroups dynamically in memory without touching .jmx files.
+            SearchByClass<AbstractThreadGroup> tgSearcher = new SearchByClass<>(AbstractThreadGroup.class);
+            loadedTree.traverse(tgSearcher);
+            for (AbstractThreadGroup tg : tgSearcher.getSearchResults())
+            {
+                tg.setProperty(AbstractThreadGroup.ON_SAMPLE_ERROR, AbstractThreadGroup.ON_SAMPLE_ERROR_CONTINUE);
+            }
+
+            // Auto-compat legacy commons-lang imports in scripting elements to commons-lang3
+            SearchByClass<ScriptingTestElement> scriptSearcher = new SearchByClass<>(ScriptingTestElement.class);
+            loadedTree.traverse(scriptSearcher);
+            for (ScriptingTestElement se : scriptSearcher.getSearchResults())
+            {
+                String script = se.getScript();
+                if (script != null && script.contains("org.apache.commons.lang."))
+                {
+                    String updated = script.replace("org.apache.commons.lang.", "org.apache.commons.lang3.");
+                    se.setScript(updated);
+                    se.setProperty("script", updated);
+                }
+            }
+
             // Pre-attach our XLT listener directly to the TestPlan root of the template
             // so every cloned tree inherits it automatically without per-iteration insertion overhead.
             Object rootElement = loadedTree.getArray()[0];
@@ -326,14 +360,42 @@ public abstract class JMXTestCase extends AbstractTestCase
         }
 
         // Register uncaught exception handler once to capture crashes in background threads
-        if (Thread.getDefaultUncaughtExceptionHandler() == null)
+        Thread.UncaughtExceptionHandler prevHandler = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((t, e) ->
         {
-            Thread.setDefaultUncaughtExceptionHandler((t, e) ->
+            System.err.println("UNCAUGHT EXCEPTION in thread \"" + t.getName() + "\":");
+            e.printStackTrace();
+            try
             {
-                System.err.println("UNCAUGHT EXCEPTION in thread \"" + t.getName() + "\":");
-                e.printStackTrace();
-            });
-        }
+                Session currentSession = Session.getCurrent();
+                if (currentSession != null)
+                {
+                    currentSession.setFailed();
+                    if (currentSession instanceof SessionImpl)
+                    {
+                        SessionImpl sessionImpl = (SessionImpl) currentSession;
+                        if (sessionImpl.getFailReason() == null)
+                        {
+                            sessionImpl.setFailReason(e);
+                        }
+                    }
+                }
+            }
+            catch (Throwable ignored)
+            {
+            }
+            try
+            {
+                XltLogger.runTimeLogger.error("Uncaught exception in thread \"" + t.getName() + "\": " + e.getMessage(), e);
+            }
+            catch (Throwable ignored)
+            {
+            }
+            if (prevHandler != null)
+            {
+                prevHandler.uncaughtException(t, e);
+            }
+        });
 
         File jmeterHome = new File("target/jmeter");
         File binDir = new File(jmeterHome, "bin");
